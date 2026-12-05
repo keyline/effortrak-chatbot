@@ -1,6 +1,6 @@
 import pytest
 
-from app.product_help import PRODUCT_OVERVIEW, product_help
+from app.product_help import GREETING_REPLY, PRODUCT_OVERVIEW, product_help
 from tests.query_support import backend, headers
 from tests.query_support import enable, request
 
@@ -15,6 +15,15 @@ def test_common_product_questions(message):
     result = product_help(message, {})
     assert str(result[0]) == PRODUCT_OVERVIEW
     assert result[0].query_context == {'kind': 'product_help'}
+
+
+@pytest.mark.parametrize('message', [
+    'hi', 'hello', 'Hey!', 'hello there', 'good morning', 'Good evening, assistant',
+])
+def test_generic_greetings_receive_friendly_local_reply(message):
+    result = product_help(message, {})
+    assert str(result[0]) == GREETING_REPLY
+    assert result[0].query_context == {'kind': 'greeting'}
 
 
 @pytest.mark.parametrize('message', [

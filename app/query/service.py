@@ -9,7 +9,7 @@ import truststore
 from fastapi import HTTPException
 from openai import AsyncOpenAI, DefaultAsyncHttpxClient, OpenAIError
 
-from app.product_help import product_help, product_reply
+from app.product_help import GREETING, greeting_reply, product_help, product_reply
 from app.query import exports
 from app.query.contracts import validate_result
 from app.query.interpreter import interpret
@@ -86,6 +86,35 @@ class ChatService:
         selection = choose_project(message, context)
         if isinstance(selection, AssistantReply):
             return selection, [], []
+        if GREETING.fullmatch(message) and self.client is not None:
+            try:
+                response = await self.create_response(
+                    identity,
+                    "greeting",
+                    model=self.settings.openai_model,
+                    instructions=(
+                        "You are Effortrak's friendly AI Assistant. Reply naturally to the "
+                        "user's greeting in one or two warm sentences, thank them when "
+                        "appropriate, and ask how you can help. Mention that you can help "
+                        "with authorized Effortrak reports if it fits naturally. Do not "
+                        "claim to have read company data, do not ask for credentials, and "
+                        "do not provide a report. Return only the user-facing reply."
+                    ),
+                    input=message,
+                    max_output_tokens=120,
+                    store=False,
+                )
+                content = getattr(response, "output_text", "").strip()
+                if content and len(content) <= 1000:
+                    return greeting_reply(
+                        content,
+                        "An OpenAI-generated greeting was displayed; no company records were read.",
+                    )
+            except (OpenAIError, TimeoutError, AttributeError):
+                # A greeting should remain useful even if the optional model call fails.
+                pass
+        if GREETING.fullmatch(message):
+            return greeting_reply()
         overview = product_help(message, context) if selection is None else None
         if overview is not None:
             return overview

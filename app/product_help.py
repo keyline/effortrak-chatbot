@@ -31,6 +31,15 @@ PRODUCT_FOLLOWUP = re.compile(
     r'\s*(?:(?:and\s+)?(?:what\s+about\s+)?(?:its\s+)?(?:main\s+)?(?:features|modules)'
     r'|tell\s+me\s+more(?:\s+about\s+(?:it|effortrak))?)[?.!]*\s*', re.I)
 
+GREETING = re.compile(
+    r'\s*(?:hi|hello|hey|hiya|good\s+(?:morning|afternoon|evening))'
+    r'(?:[,!]?\s+(?:there|assistant|effortrak))?[,!\.\s]*', re.I)
+
+GREETING_REPLY = (
+    'Thanks for reaching out! How can I help you today? You can ask me for an '
+    'authorized Effortrak report, such as attendance, leave, tasks or booked effort.'
+)
+
 
 def product_reply():
     return (AssistantReply(PRODUCT_OVERVIEW,
@@ -38,7 +47,15 @@ def product_reply():
         query_context={'kind': 'product_help'}), [], [])
 
 
+def greeting_reply(content=GREETING_REPLY, model_content=None):
+    return (AssistantReply(content,
+        model_content=model_content or 'A friendly greeting was handled locally; no company records were read.',
+        query_context={'kind': 'greeting'}), [], [])
+
+
 def product_help(message, context):
+    if GREETING.fullmatch(message):
+        return greeting_reply()
     if PRODUCT_QUESTION.fullmatch(message) or (
             context.get('kind') == 'product_help' and PRODUCT_FOLLOWUP.fullmatch(message)):
         return product_reply()
